@@ -29,6 +29,8 @@ h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;text
 .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
 .fig{position:relative;min-height:440px;background:var(--zone);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.lbl{font:600 12px Inter,sans-serif;color:#fff;background:#1240e0;padding:1px 5px;border-radius:3px;white-space:nowrap;pointer-events:none}
+#lblLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hint{position:absolute;left:12px;bottom:10px;font-size:13px;opacity:.75;pointer-events:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px}
 .panel{background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
@@ -47,72 +49,101 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
 </style>
 </head>
 <body>
-<header class="strip"><h1>Bát râu thép mạ kẽm GCC-04, mô hình 3D</h1><span>Tường gạch AAC · dày 0.7 mm · đơn vị mm</span></header>
+<header class="strip"><h1>Bát liên kết tường AAC, thiết kế hoàn thiện</h1><span>Tường gạch AAC · dày 0.7 mm · đơn vị mm</span></header>
 <main class="wrap">
   <div class="tabs" role="group" aria-label="Chọn bát">
-    <button id="t-BR1" data-k="BR1" aria-pressed="true">Chi tiết 1 · kẹp U khe 10</button>
-    <button id="t-BR2" data-k="BR2" aria-pressed="false">Chi tiết 2 · L 40×300</button>
-    <button id="t-BR3" data-k="BR3" aria-pressed="false">Chi tiết 3 · dẹt 250</button>
+    <button id="t-CT1" data-k="CT1" aria-pressed="true">CT1 · liên kết mềm</button>
+    <button id="t-CT2" data-k="CT2" aria-pressed="false">CT2 · liên kết cứng</button>
+    <button id="t-CT3" data-k="CT3" aria-pressed="false">CT3 · bổ trụ BTCT</button>
     <button id="t-ALL" data-k="ALL" aria-pressed="false">Cả ba</button>
+    <button id="dimBtn" aria-pressed="true" style="margin-left:auto">Kích thước: bật</button>
   </div>
   <div class="grid">
-    <div class="fig" id="fig"><canvas id="cv"></canvas><div id="load">Đang tải mô hình…</div><div class="hint">Kéo để xoay · cuộn hoặc chụm hai ngón để phóng to · chuột phải để dời</div></div>
+    <div class="fig" id="fig"><canvas id="cv"></canvas><div id="load">Đang tải mô hình…</div><div id="lblLayer"></div><div class="hint">Kéo để xoay · cuộn hoặc chụm để phóng to · chuột phải để dời · kích thước tính bằng mm</div></div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
   <section class="notes">
-    <div><h2>Lấy từ bản vẽ GCC-04</h2><ul>
-      <li>Kích thước bao và độ dày 0.7 mm của cả ba bát.</li>
-      <li>Hình dạng: hai bát chữ L và một bát dẹt, có lỗ đục so le.</li>
-      <li>Ghi chú "khe 10 mm, đinh &gt;50 mm" (chi tiết 1) và "khe 5 mm" (chi tiết 2).</li></ul></div>
+    <div><h2>Giữ từ GCC-04 và phác thảo</h2><ul>
+      <li>Kích thước bao và độ dày 0.7 mm của cả ba bát; vị trí áp dụng theo bảng khối lượng.</li>
+      <li>Hình dạng kẹp chữ U của CT1 theo phác thảo: 125, 62.5, khe 10, 125.</li></ul></div>
+    <div><h2>Thay đổi đề xuất</h2><ul>
+      <li>Không gân ở phần nằm trong mạch vữa, vì chỉ dẫn BXD 2011 cho mạch vữa mỏng 1–5 mm.</li>
+      <li>CT1: lỗ oval dọc ở má bắt cột để tường trượt đứng; gân chỉ ở má kẹp.</li>
+      <li>CT2: 2 lỗ tròn Ø5 khớp chốt bắt cột. CT3: dải thẳng, 1 hàng lỗ oval lớn dọc trục để giữ tiết diện thực và giảm khối lượng.</li>
+      <li>Bo góc R3, tẩy ba via, dập mã sản phẩm trên bát.</li></ul></div>
     <div><h2 class="a">Là giả định, cần xác nhận</h2><ul>
-      <li>Kích thước, số lượng và bước lỗ oval (bản vẽ gốc không ghi, tôi ước lượng theo ảnh).</li>
-      <li>Bán kính uốn trong R 0.7 mm và hệ số K 0.33, nên chiều dài khai triển cũng là ước tính.</li>
-      <li>Kích thước cánh được hiểu là kích thước ngoài.</li>
-      <li>Khối lượng tính với thép 7.85 g/cm³, chưa kể lớp mạ.</li></ul></div>
-    <div><h2>Chưa rõ</h2><ul>
-      <li>Nghĩa của "khe" (mạch vữa hay khe giữa tường và cột), nên chưa thể hiện trên mô hình.</li>
-      <li>Khe 10 của chi tiết 1 được hiểu là khe thông thủy giữa hai má kẹp.</li>
-      <li>Lớp mạ kẽm (g/m²) và mác thép.</li></ul></div>
+      <li>Kích thước và bước lỗ, gân cao 0.5, đinh ≤ Ø4.5.</li>
+      <li>R uốn trong 0.7, hệ số K 0.33, nên chiều dài khai triển là ước tính.</li>
+      <li>Mác thép, lượng mạ; chiều dài chôn CT3 trong bổ trụ. Chưa có thử nghiệm chịu lực.</li></ul></div>
   </section>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const INFO={
- BR1:{t:'Bát râu chi tiết 1 (bản 2)',s:'Cánh nằm + kẹp chữ U, khe 10',rows:[['Cánh nằm','125'],['Má kẹp ngắn','62.5'],['Khe kẹp','10'],['Má kẹp dài','125'],['Bề rộng','30'],['Dày','0.7'],['Lỗ oval (dài×rộng)','12×8',1],['Số lỗ nằm / má ngắn / má dài','8 / 6 / 12',1],['Bán kính uốn trong','0.7',1],['Dài khai triển','319.89',1],['Khối lượng ước tính','≈ 41 g',1]]},
- BR2:{t:'Bát râu chi tiết 2',s:'Chữ L 0.7×23×40×300',rows:[['Cánh nằm','300'],['Cánh đứng','40'],['Bề rộng','23'],['Dày','0.7'],['Lỗ oval (dài×rộng)','10×6',1],['Số lỗ cánh nằm / đứng','23 / 4',1],['Bán kính uốn trong','0.7',1],['Dài khai triển','338.66',1],['Khối lượng ước tính','≈ 35 g',1]]},
- BR3:{t:'Bát râu chi tiết 3',s:'Bát dẹt 0.7×250×30',rows:[['Dài','250'],['Bề rộng','30'],['Dày','0.7'],['Lỗ oval (dài×rộng)','12×8',1],['Số lỗ','19',1],['Khối lượng ước tính','≈ 33 g',1]]},
- ALL:{t:'Cả ba bát',s:'Đặt cạnh nhau để so sánh kích thước',rows:[['Chi tiết 1','kẹp U 125/62.5/10/125'],['Chi tiết 2','L 300×40×23'],['Chi tiết 3','dẹt 250×30'],['Độ dày chung','0.7']]}
+ CT1:{t:'CT1, liên kết mềm (bản 4)',s:'Tường AAC giáp cột/vách BTCT · cánh nằm + kẹp chữ U khe 10',rows:[['Cánh nằm (trong mạch vữa)','125'],['Má ngắn / khe / má dài','62.5 / 10 / 125'],['Bề rộng × dày','30 × 0.7'],['Lỗ cánh nằm','8 oval 12×8 so le',1],['Lỗ má bắt cột','4 oval dọc 16×5',1],['Gân dập (chỉ ở má kẹp)','cao 0.5, lồi vào khe',1],['Cánh nằm','không gân'],['Bo góc đầu tự do','R3'],['Dài khai triển','≈ 319.9',1],['Khối lượng ước tính','≈ 48 g',1]]},
+ CT2:{t:'CT2, liên kết cứng (bản 2)',s:'Tường AAC giáp cột/vách BTCT · chữ L, khe 5 chèn vữa',rows:[['Cánh nằm (trong mạch vữa)','300'],['Cánh đứng (áp cột)','40'],['Bề rộng × dày','23 × 0.7'],['Lỗ cánh nằm','23 oval 10×6 so le',1],['Lỗ cánh đứng','2 lỗ tròn Ø5',1],['Gân','không'],['Bo góc đầu tự do','R3'],['Dài khai triển','≈ 338.7',1],['Khối lượng ước tính','≈ 36 g',1]]},
+ CT3:{t:'CT3, bổ trụ BTCT (bản 3)',s:'Tường AAC giáp bổ trụ · dải thẳng, không bẻ góc',rows:[['Dài × rộng × dày','250 × 30 × 0.7'],['Lỗ','7 oval 26×10, một hàng dọc trục',1],['Bước lỗ','32',1],['Tiết diện thực nhỏ nhất','20 × 0.7 (67%)',1],['Diện tích khoét','22%',1],['Gân','không'],['Bo góc','R3'],['Khối lượng ước tính','≈ 32.0 g',1]]},
+ ALL:{t:'Cả ba bát (bản hoàn thiện)',s:'Đặt cạnh nhau để so sánh kích thước',rows:[['CT1','kẹp U 125/62.5/10/125'],['CT2','L 300×40×23'],['CT3','dải thẳng 250×30'],['Độ dày chung','0.7'],['Vật liệu đề xuất','DX51D+Z275 trở lên',1]]}
 };
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const panel=document.getElementById('panel');
 function showInfo(k){const d=INFO[k];panel.innerHTML=`<h2>${esc(d.t)}</h2><p class="sub">${esc(d.s)}</p><table><tbody>${d.rows.map(r=>`<tr><td>${esc(r[0])}${r[2]?'<span class="tag">giả định</span>':''}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>`;}
 const cv=document.getElementById('cv'),fig=document.getElementById('fig');
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
-const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x8090b0,1.6));
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x9aa3b0,0.8));
 const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(200,-300,400);scene.add(dl);
 const dl2=new THREE.DirectionalLight(0xffffff,.6);dl2.position.set(-300,200,100);scene.add(dl2);
 const cam=new THREE.PerspectiveCamera(35,1,1,5000);cam.up.set(0,0,1);
 const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;
-const mat=new THREE.MeshStandardMaterial({color:0xc4cad3,metalness:.75,roughness:.35,side:THREE.DoubleSide});
-const meshes={};let current='BR1';
-function fit(objs){const box=new THREE.Box3();objs.forEach(o=>box.expandByObject(o));const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3()).length();ctl.target.copy(c);cam.position.set(c.x+s*.55,c.y-s*.95,c.z+s*.6);cam.near=s/100;cam.far=s*20;cam.updateProjectionMatrix();ctl.update();}
-function show(k){current=k;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.dataset.k===k);
- const off={BR1:[0,0,0],BR2:[0,70,0],BR3:[0,130,0]};const vis=[];
- for(const [n,m] of Object.entries(meshes)){const on=k==='ALL'||k===n;m.visible=on;m.position.set(...(k==='ALL'?off[n]:[0,0,0]));if(on){m.updateMatrixWorld();vis.push(m);}}
- if(vis.length)fit(vis);showInfo(k);try{localStorage.setItem('gcc04-view',k)}catch(e){}}
-for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>show(b.dataset.k));
-function size(){const w=fig.clientWidth,h=fig.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+// galvanised spangle texture (Voronoi cells in light silver greys)
+function spangle(){const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),img=x.createImageData(N,N),d=img.data;
+ const P=[];for(let i=0;i<110;i++)P.push([Math.random()*N,Math.random()*N,182+Math.random()*44,Math.random()*Math.PI]);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){let b=1e9,k=0,b2=1e9;for(let q=0;q<P.length;q++){let dx=Math.abs(i-P[q][0]),dy=Math.abs(j-P[q][1]);if(dx>N/2)dx=N-dx;if(dy>N/2)dy=N-dy;const e=dx*dx+dy*dy;if(e<b){b2=b;b=e;k=q}else if(e<b2)b2=e;}
+  const p=P[k],g=p[2]+6*Math.sin((i*Math.cos(p[3])+j*Math.sin(p[3]))*.6)+(Math.random()*6-3)-(Math.sqrt(b2)-Math.sqrt(b)<1.2?14:0);const o=(j*N+i)*4;d[o]=g;d[o+1]=g+2;d[o+2]=g+5;d[o+3]=255;}
+ x.putImageData(img,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const mat=new THREE.MeshStandardMaterial({color:0xffffff,map:spangle(),metalness:.85,roughness:.38,envMapIntensity:1.1,side:THREE.DoubleSide});
+function addUV(g){const p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2),S=1/16;
+ for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));let u,v;
+  if(az>=ax&&az>=ay){u=p.getX(i);v=p.getY(i)}else if(ay>=ax){u=p.getX(i);v=p.getZ(i)}else{u=p.getY(i);v=p.getZ(i)}uv[2*i]=u*S;uv[2*i+1]=v*S;}
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));}
+const meshes={};
+const L2=new CSS2DRenderer({element:document.getElementById('lblLayer')});
+// dims: [p1, p2, offset vector, label]  (mm, model coordinates)
+const DIMS={
+ CT1:[[[-125,0,0],[0,0,0],[0,0,-14],'125'],[[-0.7,0,0],[-0.7,0,62.5],[-16,0,0],'62.5'],[[0,0,61.8],[10,0,61.8],[0,0,12],'khe 10'],[[10.7,0,-62.5],[10.7,0,62.5],[16,0,0],'125'],[[-125,0,0.7],[-125,30,0.7],[-10,0,0],'30'],[[10.7,15,-45],[10.7,15,-15],[0,0,0],'']],
+ CT2:[[[0,0,0],[300,0,0],[0,0,-14],'300'],[[0,0,0],[0,0,40],[-14,0,0],'40'],[[300,0,0.7],[300,23,0.7],[12,0,0],'23']],
+ CT3:[[[0,0,0],[250,0,0],[0,-14,0],'250'],[[0,0,0.7],[0,30,0.7],[-12,0,0],'30'],[[13,15,0.7],[45,15,0.7],[0,0,0],''],[[112,15,3],[138,15,3],[0,0,0],'lỗ 26×10'],[[189,15,0.7],[221,15,0.7],[0,24,0],'bước 32'],[[250,30,0],[250,30,0.7],[10,10,0],'dày 0.7']]};
+const lmat=new THREE.LineBasicMaterial({color:0x1240e0});
+const dimGroups={};
+function mkDims(k){const g=new THREE.Group();for(const [a,b,o,t] of DIMS[k]){if(!t)continue;const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),O=new THREE.Vector3(...o);const A2=A.clone().add(O),B2=B.clone().add(O);
+ const pts=[A2,B2];if(O.length()>0){pts.push(A,A2.clone().addScaledVector(O,.15/Math.max(O.length(),1)*O.length()),B,B2.clone().addScaledVector(O,.15/Math.max(O.length(),1)*O.length()));}
+ const geo=new THREE.BufferGeometry().setFromPoints(O.length()>0?[A2,B2,A,A2,B,B2]:[A2,B2]);g.add(new THREE.LineSegments(geo,lmat));
+ const d=document.createElement('div');d.className='lbl';d.textContent=t;const l=new CSS2DObject(d);l.position.copy(A2.clone().add(B2).multiplyScalar(.5));g.add(l);}
+ return g;}
+let showDims=true;
+document.getElementById('dimBtn').addEventListener('click',e=>{showDims=!showDims;e.currentTarget.setAttribute('aria-pressed',showDims);e.currentTarget.textContent='Kích thước: '+(showDims?'bật':'tắt');for(const g of Object.values(dimGroups))g.visible=showDims&&g.parent.visible;for(const g of Object.values(dimGroups))g.traverse(o=>{if(o.isCSS2DObject)o.visible=showDims&&g.parent.visible});});let current='CT1';
+function fit(objs){const box=new THREE.Box3();objs.forEach(o=>box.expandByObject(o));const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3()).length();ctl.target.copy(c);cam.position.set(c.x+s*.62,c.y-s*1.08,c.z+s*.68);cam.near=s/100;cam.far=s*20;cam.updateProjectionMatrix();ctl.update();}
+function show(k){current=k;for(const b of document.querySelectorAll('.tabs button[data-k]'))b.setAttribute('aria-pressed',b.dataset.k===k);
+ const off={CT1:[0,0,0],CT2:[0,70,0],CT3:[0,130,0]};const vis=[];
+ for(const [n,m] of Object.entries(meshes)){const on=(k==='ALL'&&n in off)||k===n;m.visible=on;m.position.set(...(k==='ALL'&&off[n]?off[n]:[0,0,0]));if(on){m.updateMatrixWorld();vis.push(m);}}
+ for(const [n,g] of Object.entries(dimGroups)){const on=g.parent.visible&&showDims;g.visible=on;g.traverse(o=>{if(o.isCSS2DObject)o.visible=on});}
+ if(vis.length)fit(vis);showInfo(k);try{localStorage.setItem('gcc04-view2',k)}catch(e){}}
+for(const b of document.querySelectorAll('.tabs button[data-k]'))b.addEventListener('click',()=>show(b.dataset.k));
+function size(){const w=fig.clientWidth,h=fig.clientHeight;R.setSize(w,h,false);L2.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
 const ro=new ResizeObserver(size);ro.observe(fig);
-let start='BR1';try{const s=localStorage.getItem('gcc04-view');if(s&&INFO[s])start=s}catch(e){}
+let start='CT1';try{const s=localStorage.getItem('gcc04-view2');if(s&&INFO[s])start=s}catch(e){}
 showInfo(start);
 fetch('mesh.json').then(r=>r.json()).then(data=>{
- for(const [k,d] of Object.entries(data)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(d.v,3));g.setIndex(d.f);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);
-  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,30),new THREE.LineBasicMaterial({color:0x3a4255,transparent:true,opacity:.5}));m.add(e);scene.add(m);meshes[k]=m;}
+ for(const [k,d] of Object.entries(data)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(d.v,3));g.setIndex(d.f);g.computeVertexNormals();addUV(g);const m=new THREE.Mesh(g,mat);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,30),new THREE.LineBasicMaterial({color:0x6b7380,transparent:true,opacity:.45}));m.add(e);if(DIMS[k]){const g=mkDims(k);m.add(g);dimGroups[k]=g;}scene.add(m);meshes[k]=m;}
  document.getElementById('load').remove();size();show(start);
 }).catch(()=>{document.getElementById('load').textContent='Không tải được mô hình.';});
-(function loop(){requestAnimationFrame(loop);ctl.update();R.render(scene,cam);})();
+(function loop(){requestAnimationFrame(loop);ctl.update();R.render(scene,cam);L2.render(scene,cam);})();
 </script>
 </body>
 </html>
