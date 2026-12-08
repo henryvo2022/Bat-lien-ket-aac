@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mô hình 3D bát râu GCC-04</title>
+<meta name="claude:search" content="Trình xem 3D tương tác ba bát râu thép mạ kẽm dùng liên kết tường gạch AAC, theo quy cách GCC-04. Người xem xoay, phóng to từng bát hoặc xem cả ba cùng lúc, kèm bảng thông số kích thước và các giả định về lỗ đục, bán kính uốn. Giao diện kiểu bảng thông số kỹ thuật với dải tiêu đề màu xanh coban.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: exact, quiet engineering datasheet.
+   IDEA: a manufacturer's part datasheet with a live 3D figure.
+   PICTURE: the rotating galvanised bracket, large, on a pale zone.
+   COLOUR and TYPE: cobalt title strip, white, black, pale #eef2ff zones; Space Grotesk + Inter.
+   LAYOUT: narrow title strip, 3D figure left-large, spec panel right, notes below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#c9d3f5,#26305a);--cob:#1240e0;--warn:light-dark(#9a1b6b,#f07ac0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;text-wrap:balance}
+.strip{background:var(--cob);color:#fff;padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.strip h1{font-size:clamp(24px,3.4vw,36px);line-height:1.05}
+.strip span{font-size:14px;opacity:.85}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tabs button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--cob);border-color:var(--cob);color:#fff}
+.tabs button:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+.fig{position:relative;min-height:440px;background:var(--zone);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;opacity:.75;pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px}
+.panel{background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.panel h2{font-size:22px;line-height:1.15;margin-bottom:4px}
+.panel .sub{font-size:14px;opacity:.8;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+.a{color:var(--warn)}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--warn);border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px}
+.notes{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.notes h2{font-size:18px;margin-bottom:6px}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin:4px 0}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:360px}}
+</style>
+</head>
+<body>
+<header class="strip"><h1>Bát râu thép mạ kẽm GCC-04, mô hình 3D</h1><span>Tường gạch AAC · dày 0.7 mm · đơn vị mm</span></header>
+<main class="wrap">
+  <div class="tabs" role="group" aria-label="Chọn bát">
+    <button id="t-BR1" data-k="BR1" aria-pressed="true">Chi tiết 1 · kẹp U khe 10</button>
+    <button id="t-BR2" data-k="BR2" aria-pressed="false">Chi tiết 2 · L 40×300</button>
+    <button id="t-BR3" data-k="BR3" aria-pressed="false">Chi tiết 3 · dẹt 250</button>
+    <button id="t-ALL" data-k="ALL" aria-pressed="false">Cả ba</button>
+  </div>
+  <div class="grid">
+    <div class="fig" id="fig"><canvas id="cv"></canvas><div id="load">Đang tải mô hình…</div><div class="hint">Kéo để xoay · cuộn hoặc chụm hai ngón để phóng to · chuột phải để dời</div></div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <section class="notes">
+    <div><h2>Lấy từ bản vẽ GCC-04</h2><ul>
+      <li>Kích thước bao và độ dày 0.7 mm của cả ba bát.</li>
+      <li>Hình dạng: hai bát chữ L và một bát dẹt, có lỗ đục so le.</li>
+      <li>Ghi chú "khe 10 mm, đinh &gt;50 mm" (chi tiết 1) và "khe 5 mm" (chi tiết 2).</li></ul></div>
+    <div><h2 class="a">Là giả định, cần xác nhận</h2><ul>
+      <li>Kích thước, số lượng và bước lỗ oval (bản vẽ gốc không ghi, tôi ước lượng theo ảnh).</li>
+      <li>Bán kính uốn trong R 0.7 mm và hệ số K 0.33, nên chiều dài khai triển cũng là ước tính.</li>
+      <li>Kích thước cánh được hiểu là kích thước ngoài.</li>
+      <li>Khối lượng tính với thép 7.85 g/cm³, chưa kể lớp mạ.</li></ul></div>
+    <div><h2>Chưa rõ</h2><ul>
+      <li>Nghĩa của "khe" (mạch vữa hay khe giữa tường và cột), nên chưa thể hiện trên mô hình.</li>
+      <li>Khe 10 của chi tiết 1 được hiểu là khe thông thủy giữa hai má kẹp.</li>
+      <li>Lớp mạ kẽm (g/m²) và mác thép.</li></ul></div>
+  </section>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const INFO={
+ BR1:{t:'Bát râu chi tiết 1 (bản 2)',s:'Cánh nằm + kẹp chữ U, khe 10',rows:[['Cánh nằm','125'],['Má kẹp ngắn','62.5'],['Khe kẹp','10'],['Má kẹp dài','125'],['Bề rộng','30'],['Dày','0.7'],['Lỗ oval (dài×rộng)','12×8',1],['Số lỗ nằm / má ngắn / má dài','8 / 6 / 12',1],['Bán kính uốn trong','0.7',1],['Dài khai triển','319.89',1],['Khối lượng ước tính','≈ 41 g',1]]},
+ BR2:{t:'Bát râu chi tiết 2',s:'Chữ L 0.7×23×40×300',rows:[['Cánh nằm','300'],['Cánh đứng','40'],['Bề rộng','23'],['Dày','0.7'],['Lỗ oval (dài×rộng)','10×6',1],['Số lỗ cánh nằm / đứng','23 / 4',1],['Bán kính uốn trong','0.7',1],['Dài khai triển','338.66',1],['Khối lượng ước tính','≈ 35 g',1]]},
+ BR3:{t:'Bát râu chi tiết 3',s:'Bát dẹt 0.7×250×30',rows:[['Dài','250'],['Bề rộng','30'],['Dày','0.7'],['Lỗ oval (dài×rộng)','12×8',1],['Số lỗ','19',1],['Khối lượng ước tính','≈ 33 g',1]]},
+ ALL:{t:'Cả ba bát',s:'Đặt cạnh nhau để so sánh kích thước',rows:[['Chi tiết 1','kẹp U 125/62.5/10/125'],['Chi tiết 2','L 300×40×23'],['Chi tiết 3','dẹt 250×30'],['Độ dày chung','0.7']]}
+};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const panel=document.getElementById('panel');
+function showInfo(k){const d=INFO[k];panel.innerHTML=`<h2>${esc(d.t)}</h2><p class="sub">${esc(d.s)}</p><table><tbody>${d.rows.map(r=>`<tr><td>${esc(r[0])}${r[2]?'<span class="tag">giả định</span>':''}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>`;}
+const cv=document.getElementById('cv'),fig=document.getElementById('fig');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x8090b0,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(200,-300,400);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,.6);dl2.position.set(-300,200,100);scene.add(dl2);
+const cam=new THREE.PerspectiveCamera(35,1,1,5000);cam.up.set(0,0,1);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;
+const mat=new THREE.MeshStandardMaterial({color:0xc4cad3,metalness:.75,roughness:.35,side:THREE.DoubleSide});
+const meshes={};let current='BR1';
+function fit(objs){const box=new THREE.Box3();objs.forEach(o=>box.expandByObject(o));const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3()).length();ctl.target.copy(c);cam.position.set(c.x+s*.55,c.y-s*.95,c.z+s*.6);cam.near=s/100;cam.far=s*20;cam.updateProjectionMatrix();ctl.update();}
+function show(k){current=k;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.dataset.k===k);
+ const off={BR1:[0,0,0],BR2:[0,70,0],BR3:[0,130,0]};const vis=[];
+ for(const [n,m] of Object.entries(meshes)){const on=k==='ALL'||k===n;m.visible=on;m.position.set(...(k==='ALL'?off[n]:[0,0,0]));if(on){m.updateMatrixWorld();vis.push(m);}}
+ if(vis.length)fit(vis);showInfo(k);try{localStorage.setItem('gcc04-view',k)}catch(e){}}
+for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>show(b.dataset.k));
+function size(){const w=fig.clientWidth,h=fig.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(size);ro.observe(fig);
+let start='BR1';try{const s=localStorage.getItem('gcc04-view');if(s&&INFO[s])start=s}catch(e){}
+showInfo(start);
+fetch('mesh.json').then(r=>r.json()).then(data=>{
+ for(const [k,d] of Object.entries(data)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(d.v,3));g.setIndex(d.f);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,30),new THREE.LineBasicMaterial({color:0x3a4255,transparent:true,opacity:.5}));m.add(e);scene.add(m);meshes[k]=m;}
+ document.getElementById('load').remove();size();show(start);
+}).catch(()=>{document.getElementById('load').textContent='Không tải được mô hình.';});
+(function loop(){requestAnimationFrame(loop);ctl.update();R.render(scene,cam);})();
+</script>
+</body>
+</html>
